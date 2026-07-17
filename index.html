@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>স্রোত — ভিডিও ধারা</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Hind Siliguri', sans-serif;
+    color: #EDEFF7;
+    background: radial-gradient(1200px 600px at 50% -10%, #17233f 0%, #0B1120 55%, #080B14 100%);
+    min-height: 100vh;
+  }
+  .display { font-family: 'Baloo Da 2', 'Hind Siliguri', sans-serif; }
+  a { color: inherit; }
+  button { font-family: inherit; cursor: pointer; border: none; }
+  input, textarea { font-family: inherit; }
+
+  /* Flowing accent line */
+  .flow-line {
+    height: 2px; width: 100%;
+    background: linear-gradient(90deg, #0EA5E9, #2DD4BF, #F5B942, #2DD4BF, #0EA5E9);
+    background-size: 300% 100%;
+    animation: flow 8s linear infinite;
+  }
+  @keyframes flow { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+
+  /* Scrolling notice */
+  .notice-bar {
+    background: rgba(45, 212, 191, 0.08);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 7px 0;
+    position: relative;
+  }
+  .notice-edit-btn {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 24px; height: 24px; border-radius: 999px;
+    background: rgba(11,17,32,0.85); border: 1px solid rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.6); font-size: 11px;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 2;
+  }
+  .notice-edit-btn:hover { color: #F5B942; border-color: rgba(245,185,66,0.4); }
+  .notice-edit-btn:focus-visible { outline: 2px solid #2DD4BF; outline-offset: 2px; }
+  .notice-track {
+    display: inline-block;
+    padding-left: 100%;
+    animation: marquee 22s linear infinite;
+    font-size: 12.5px;
+    color: #7FEAD8;
+    letter-spacing: 0.2px;
+  }
+  .notice-track b { color: #F5B942; font-weight: 600; }
+  @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+  @media (prefers-reduced-motion: reduce) {
+    .notice-track, .flow-line { animation: none; }
+  }
+
+  header.site-header {
+    position: sticky; top: 0; z-index: 30;
+    backdrop-filter: blur(10px);
+    background: rgba(11,17,32,0.75);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .header-row {
+    max-width: 1152px; margin: 0 auto; padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon {
+    width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0;
+    background: linear-gradient(135deg, #2DD4BF, #4F46E5);
+    display: flex; align-items: center; justify-content: center; font-size: 17px;
+  }
+  .brand h1 { font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: -0.3px; }
+  .brand p { font-size: 11px; color: rgba(255,255,255,0.4); line-height: 1; margin-top: 4px; }
+
+  .search-wrap { position: relative; flex: 1; max-width: 340px; min-width: 200px; }
+  .search-wrap input {
+    width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 999px; padding: 9px 16px 9px 34px; font-size: 13.5px; color: #EDEFF7; outline: none;
+  }
+  .search-wrap input::placeholder { color: rgba(255,255,255,0.3); }
+  .search-wrap input:focus { outline: 2px solid #2DD4BF; outline-offset: 2px; }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); opacity: 0.4; font-size: 13px; }
+
+  .btn-add {
+    flex-shrink: 0; display: flex; align-items: center; gap: 6px;
+    background: linear-gradient(90deg, #F5B942, #F0A93A);
+    color: #1a1206; font-weight: 600; font-size: 13.5px;
+    padding: 9px 18px; border-radius: 999px; transition: filter 0.15s, transform 0.1s;
+  }
+  .btn-add:hover { filter: brightness(1.06); }
+  .btn-add:active { transform: scale(0.96); }
+  .btn-add:focus-visible { outline: 2px solid #2DD4BF; outline-offset: 2px; }
+
+  main { max-width: 1152px; margin: 0 auto; padding: 32px 20px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    overflow: hidden;
+    text-align: left;
+    width: 100%;
+    color: #EDEFF7;
+    transition: border-color 0.15s;
+    display: block;
+  }
+  .card:hover { border-color: rgba(45,212,191,0.4); }
+  .card:focus-visible { outline: 2px solid #2DD4BF; outline-offset: 2px; }
+
+  /* Fixed, uniform thumbnail size for every card — 16:9, cropped to fill */
+  .thumb {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb-fallback {
+    width: 100%; height: 100%; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; color: rgba(255,255,255,0.55);
+    overflow: hidden;
+  }
+  .thumb-fallback iframe {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    border: 0; pointer-events: none;
+  }
+  .thumb-fallback-icon { position: relative; z-index: 1; pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+  .thumb-play {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.2);
+    opacity: 0; transition: opacity 0.15s;
+  }
+  .card:hover .thumb-play { opacity: 1; }
+  .thumb-play span {
+    width: 42px; height: 42px; border-radius: 999px;
+    background: rgba(255,255,255,0.92);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: #0B1120;
+  }
+  .card-body { padding: 11px 12px; }
+  .card-title { font-size: 13.5px; font-weight: 500; line-height: 1.35; color: #EDEFF7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-time { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 6px; }
+  .card-wrap { position: relative; }
+  .card-delete-btn {
+    position: absolute; top: 8px; right: 8px; z-index: 2;
+    width: 28px; height: 28px; border-radius: 999px;
+    background: rgba(11,17,32,0.75); border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.75); font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-delete-btn:hover { background: rgba(225,29,72,0.85); border-color: rgba(225,29,72,0.85); color: #fff; }
+  .card-delete-btn:focus-visible { outline: 2px solid #2DD4BF; outline-offset: 2px; }
+
+  .empty { text-align: center; padding: 96px 20px; color: rgba(255,255,255,0.45); }
+  .empty .icon { font-size: 34px; margin-bottom: 10px; opacity: 0.5; }
+  .empty button { color: #7FEAD8; font-size: 13.5px; text-decoration: underline; text-underline-offset: 4px; margin-top: 8px; background: none; }
+
+  /* Overlays */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .hidden { display: none !important; }
+
+  .modal {
+    width: 100%; max-width: 420px;
+    background: #111a2e; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px; padding: 20px;
+  }
+  .modal.wide { max-width: 720px; padding: 0; overflow: hidden; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .modal-head h3 { font-size: 17px; font-weight: 700; }
+  .modal-close {
+    width: 28px; height: 28px; border-radius: 999px; background: rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.2); }
+
+  .field-label { display: block; font-size: 12px; color: rgba(255,255,255,0.5); margin-bottom: 6px; }
+  .field-input, .field-textarea {
+    width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 10px 12px; font-size: 13.5px; color: #EDEFF7; outline: none; margin-bottom: 4px;
+  }
+  .field-input:focus, .field-textarea:focus { outline: 2px solid #2DD4BF; outline-offset: 1px; }
+  .field-textarea { resize: none; }
+  .field-hint { font-size: 11px; color: rgba(255,255,255,0.3); margin-bottom: 16px; }
+  .field-error { font-size: 12px; color: #fb7185; margin: 4px 0 12px; }
+
+  .btn-submit {
+    width: 100%; background: linear-gradient(90deg, #F5B942, #F0A93A);
+    color: #1a1206; font-weight: 600; font-size: 13.5px; padding: 11px; border-radius: 10px;
+    margin-top: 6px;
+  }
+  .btn-submit:hover { filter: brightness(1.05); }
+  .btn-submit:active { transform: scale(0.98); }
+
+  .player-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .player-head h3 { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 12px; }
+  .player-frame-wrap { width: 100%; aspect-ratio: 16 / 9; background: #000; }
+  .player-frame-wrap iframe { width: 100%; height: 100%; border: 0; }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 60;
+    background: #141B2E; border: 1px solid rgba(255,255,255,0.1);
+    font-size: 13px; padding: 10px 18px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+
+  .loading-state { text-align: center; padding: 96px 20px; color: rgba(255,255,255,0.4); font-size: 13.5px; }
+</style>
+</head>
+<!--
+  ====================== FIREBASE সেটআপ (একবারই করতে হবে) ======================
+  ১. https://console.firebase.google.com এ যান, "Add project" দিয়ে নতুন প্রজেক্ট বানান।
+  ২. প্রজেক্টের ভিতরে বাম পাশের মেনু থেকে "Build > Firestore Database" এ যান, "Create database"
+     চাপুন, লোকেশন বাছাই করুন, এবং "Start in test mode" সিলেক্ট করে শুরু করুন।
+  ৩. প্রজেক্ট Settings (⚙️ আইকন) > "Your apps" > ওয়েব আইকন (</>) চেপে একটা Web App যোগ করুন।
+     এটা আপনাকে একটা firebaseConfig অবজেক্ট দেবে (apiKey, authDomain ইত্যাদি)।
+  ৪. নিচের script ট্যাগের ভিতরে firebaseConfig জায়গায় সেই মান বসিয়ে দিন।
+  ৫. Firestore এর "Rules" ট্যাব থেকে rules বদলে দিন (নিচে সাজেস্টেড rules আছে) — টেস্ট মোড
+     ৩০ দিন পর নিজে থেকে বন্ধ হয়ে যায়, তাই rules সেট করে রাখা জরুরি।
+
+  সাজেস্টেড Firestore rules (সবাই পড়তে ও যোগ করতে পারবে, কিন্তু মুছতে/এডিট করতে পারবে না —
+  ডিলিট এমনিতেই সাইটে বন্ধ, কিন্তু rules দিয়েও আটকে দেওয়া ভালো):
+
+  rules_version = '2';
+  service cloud.firestore {
+    match /databases/{database}/documents {
+      match /videos/{videoId} {
+        allow read: if true;
+        allow create: if true;
+        allow update, delete: if false;
+      }
+      match /meta/{docId} {
+        allow read: if true;
+        allow write: if true;
+      }
+    }
+  }
+  ================================================================================
+-->
+
+<body>
+
+<header class="site-header">
+  <div class="flow-line"></div>
+  <div class="header-row">
+    <div class="brand">
+      <div class="brand-icon">🌊</div>
+      <div>
+        <h1 class="display">স্রোত</h1>
+        <p>সবার জন্য ভিডিও ধারা</p>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="searchInput" type="text" placeholder="ভিডিও খুঁজুন..." />
+    </div>
+    <button class="btn-add" id="openAddBtn">＋ ভিডিও যোগ করুন</button>
+  </div>
+  <div class="notice-bar">
+    <div class="notice-track" id="noticeTrack">লোড হচ্ছে...</div>
+    <button class="notice-edit-btn" id="editNoticeBtn" aria-label="নোটিশ এডিট করুন">✎</button>
+  </div>
+</header>
+
+<main>
+  <div id="content" class="loading-state">লোড হচ্ছে...</div>
+</main>
+
+<!-- Player overlay -->
+<div class="overlay hidden" id="playerOverlay">
+  <div class="modal wide">
+    <div class="player-head">
+      <h3 id="playerTitle"></h3>
+      <button class="modal-close" id="closePlayerBtn">✕</button>
+    </div>
+    <div class="player-frame-wrap">
+      <iframe id="playerFrame" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- Password overlay -->
+<div class="overlay hidden" id="passwordOverlay">
+  <form class="modal" id="passwordForm" style="max-width:320px;">
+    <div class="modal-head">
+      <h3 class="display">অ্যাডমিন লগইন</h3>
+      <button type="button" class="modal-close" id="closePasswordBtn">✕</button>
+    </div>
+    <label class="field-label">পাসওয়ার্ড</label>
+    <input class="field-input" id="passwordInput" type="password" autocomplete="off" />
+    <p class="field-error hidden" id="passwordError">পাসওয়ার্ড ভুল হয়েছে।</p>
+    <button type="submit" class="btn-submit" style="margin-top:14px;">প্রবেশ করুন</button>
+  </form>
+</div>
+
+<!-- Edit notice overlay -->
+<div class="overlay hidden" id="noticeOverlay">
+  <form class="modal" id="noticeForm">
+    <div class="modal-head">
+      <h3 class="display">নোটিশ এডিট করুন</h3>
+      <button type="button" class="modal-close" id="closeNoticeBtn">✕</button>
+    </div>
+    <label class="field-label">টেক্সট (স্ক্রল হয়ে দেখাবে)</label>
+    <textarea class="field-textarea" id="noticeTextInput" rows="3"></textarea>
+    <p class="field-hint">এটা সবাই দেখতে পাবে, উপরের হেডারে স্ক্রল করে চলবে।</p>
+    <button type="submit" class="btn-submit">সেভ করুন</button>
+  </form>
+</div>
+
+<!-- Add video overlay -->
+<div class="overlay hidden" id="addOverlay">
+  <form class="modal" id="addForm">
+    <div class="modal-head">
+      <h3 class="display">নতুন ভিডিও যোগ করুন</h3>
+      <button type="button" class="modal-close" id="closeAddBtn">✕</button>
+    </div>
+    <label class="field-label">টাইটেল</label>
+    <input class="field-input" id="titleInput" type="text" placeholder="যেমন: ঈদের নাটক পর্ব ১" style="margin-bottom:16px;" />
+    <label class="field-label">এমবেড লিংক</label>
+    <textarea class="field-textarea" id="embedInput" rows="3" placeholder="YouTube/Vimeo লিংক, অথবা পুরো &lt;iframe&gt; embed code পেস্ট করুন"></textarea>
+    <p class="field-hint">YouTube, Vimeo, বা যেকোনো iframe embed link/code সাপোর্ট করে।</p>
+    <p class="field-error hidden" id="addError"></p>
+    <button type="submit" class="btn-submit">আপলোড করুন</button>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getFirestore, collection, addDoc, doc, setDoc, getDoc, deleteDoc,
+    onSnapshot, query, orderBy
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // ⬇️⬇️⬇️ Firebase কনফিগ বসানো হয়েছে ⬇️⬇️⬇️
+  const firebaseConfig = {
+    apiKey: "AIzaSyD75AepuRcKRpXUj5FWvOKY8QUIydtPYms",
+    authDomain: "srot-4603e.firebaseapp.com",
+    projectId: "srot-4603e",
+    storageBucket: "srot-4603e.firebasestorage.app",
+    messagingSenderId: "1038254654476",
+    appId: "1:1038254654476:web:a756de85f1acebf4efda29"
+  };
+  // ⬆️⬆️⬆️ কনফিগ বসানো শেষ ⬆️⬆️⬆️
+
+  const firebaseApp = initializeApp(firebaseConfig);
+  const db = getFirestore(firebaseApp);
+
+(function () {
+  const ADMIN_PASSWORD = '6806';
+  let videos = [];
+  let isAdmin = false;
+
+  const contentEl = document.getElementById('content');
+  const searchInput = document.getElementById('searchInput');
+  const toastEl = document.getElementById('toast');
+
+  const openAddBtn = document.getElementById('openAddBtn');
+  const addOverlay = document.getElementById('addOverlay');
+  const addForm = document.getElementById('addForm');
+  const closeAddBtn = document.getElementById('closeAddBtn');
+  const titleInput = document.getElementById('titleInput');
+  const embedInput = document.getElementById('embedInput');
+  const addError = document.getElementById('addError');
+
+  const passwordOverlay = document.getElementById('passwordOverlay');
+  const passwordForm = document.getElementById('passwordForm');
+  const passwordInput = document.getElementById('passwordInput');
+  const passwordError = document.getElementById('passwordError');
+  const closePasswordBtn = document.getElementById('closePasswordBtn');
+
+  const playerOverlay = document.getElementById('playerOverlay');
+  const playerTitle = document.getElementById('playerTitle');
+  const playerFrame = document.getElementById('playerFrame');
+  const closePlayerBtn = document.getElementById('closePlayerBtn');
+
+  const noticeTrack = document.getElementById('noticeTrack');
+  const editNoticeBtn = document.getElementById('editNoticeBtn');
+  const noticeOverlay = document.getElementById('noticeOverlay');
+  const noticeForm = document.getElementById('noticeForm');
+  const noticeTextInput = document.getElementById('noticeTextInput');
+  const closeNoticeBtn = document.getElementById('closeNoticeBtn');
+  const DEFAULT_NOTICE = '🌊 স্রোতে স্বাগতম — নতুন ভিডিও নিয়মিত যোগ হচ্ছে  •  ভালো লাগলে বন্ধুদের সাথে শেয়ার করুন  •  সব ভিডিও এখানেই দেখুন, এক জায়গায়  •';
+
+  const GRADIENTS = [
+    'linear-gradient(135deg,#14b8a6,#0891b2,#4338ca)',
+    'linear-gradient(135deg,#f59e0b,#ea580c,#be123c)',
+    'linear-gradient(135deg,#d946ef,#9333ea,#4338ca)',
+    'linear-gradient(135deg,#10b981,#0d9488,#0e7490)',
+  ];
+  function gradientFor(seed) {
+    let h = 0;
+    for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+    return GRADIENTS[h % GRADIENTS.length];
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function timeAgo(iso) {
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'এইমাত্র';
+    if (mins < 60) return mins + ' মিনিট আগে';
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return hrs + ' ঘণ্টা আগে';
+    return Math.floor(hrs / 24) + ' দিন আগে';
+  }
+
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  function resolveFromUrl(url) {
+    let m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{6,})/);
+    if (m) {
+      const id = m[1];
+      return { embedUrl: 'https://www.youtube.com/embed/' + id, thumbnail: 'https://img.youtube.com/vi/' + id + '/hqdefault.jpg', platform: 'youtube' };
+    }
+    m = url.match(/youtube\.com\/embed\/([a-zA-Z0-9_-]{6,})/);
+    if (m) {
+      const id = m[1];
+      return { embedUrl: url, thumbnail: 'https://img.youtube.com/vi/' + id + '/hqdefault.jpg', platform: 'youtube' };
+    }
+    m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    if (m) {
+      return { embedUrl: 'https://player.vimeo.com/video/' + m[1], thumbnail: null, platform: 'vimeo' };
+    }
+    return { embedUrl: url, thumbnail: null, platform: 'other' };
+  }
+
+  function parseEmbed(raw) {
+    const input = raw.trim();
+    if (!input) return null;
+    const iframeMatch = input.match(/src=["']([^"']+)["']/i);
+    if (iframeMatch) return resolveFromUrl(iframeMatch[1]);
+    return resolveFromUrl(input);
+  }
+
+  // Vimeo's oEmbed endpoint returns a real preview image for the video —
+  // used so Vimeo cards get an actual scene thumbnail instead of a gradient.
+  async function fetchVimeoThumbnail(embedUrl) {
+    try {
+      const res = await fetch('https://vimeo.com/api/oembed.json?url=' + encodeURIComponent(embedUrl));
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data.thumbnail_url || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function startVideosListener() {
+    try {
+      const videosQuery = query(collection(db, 'videos'), orderBy('addedAt', 'desc'));
+      onSnapshot(videosQuery, (snapshot) => {
+        videos = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        render();
+      }, (err) => {
+        console.error('Firestore listen error:', err);
+        contentEl.innerHTML = '<div class="empty"><div class="icon">⚠️</div><p>ভিডিও লোড করতে সমস্যা হচ্ছে। Firebase কনফিগ ঠিক আছে কিনা দেখুন।</p></div>';
+      });
+    } catch (e) {
+      console.error(e);
+      contentEl.innerHTML = '<div class="empty"><div class="icon">⚠️</div><p>Firebase কনফিগ বসানো হয়নি বা ভুল আছে। script ট্যাগের ভিতরে firebaseConfig চেক করুন।</p></div>';
+    }
+  }
+
+  async function addVideoToDb(videoData) {
+    await addDoc(collection(db, 'videos'), videoData);
+  }
+
+  function render() {
+    const query = searchInput.value.trim().toLowerCase();
+    const filtered = videos.filter(v => v.title.toLowerCase().includes(query));
+
+    if (filtered.length === 0) {
+      contentEl.innerHTML =
+        '<div class="empty">' +
+          '<div class="icon">🎬</div>' +
+          '<p>' + (videos.length === 0 ? 'এখনো কোনো ভিডিও যোগ হয়নি। প্রথম ভিডিওটা আপনিই দিন।' : 'কিছু পাওয়া যায়নি।') + '</p>' +
+          (videos.length === 0 ? '<button id="emptyAddBtn">ভিডিও যোগ করুন</button>' : '') +
+        '</div>';
+      const emptyBtn = document.getElementById('emptyAddBtn');
+      if (emptyBtn) emptyBtn.addEventListener('click', requestAddVideo);
+      return;
+    }
+
+    contentEl.innerHTML = '<div class="grid">' + filtered.map(v => {
+      let thumbHtml;
+      if (v.thumbnail) {
+        thumbHtml = '<img src="' + v.thumbnail + '" alt="" loading="lazy" onerror="this.style.display=\'none\'" />';
+      } else {
+        // No static thumbnail available (e.g. unknown embed source) — show the
+        // real embed itself, muted and non-interactive, as a live scene preview.
+        thumbHtml =
+          '<div class="thumb-fallback" style="background:' + gradientFor(v.title) + '">' +
+            '<iframe src="' + v.embedUrl + '" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>' +
+          '</div>';
+      }
+      return (
+        '<div class="card-wrap">' +
+          '<button class="card" data-id="' + v.id + '">' +
+            '<div class="thumb">' +
+              thumbHtml +
+              '<div class="thumb-play"><span>▶</span></div>' +
+            '</div>' +
+            '<div class="card-body">' +
+              '<div class="card-title">' + escapeHtml(v.title) + '</div>' +
+              '<div class="card-time">' + timeAgo(v.addedAt) + '</div>' +
+            '</div>' +
+          '</button>' +
+          '<button class="card-delete-btn" data-delete-id="' + v.id + '" aria-label="মুছুন">✕</button>' +
+        '</div>'
+      );
+    }).join('') + '</div>';
+
+    contentEl.querySelectorAll('.card').forEach(card => {
+      card.addEventListener('click', () => {
+        const id = card.getAttribute('data-id');
+        const video = videos.find(v => v.id === id);
+        if (video) openPlayer(video);
+      });
+    });
+
+    contentEl.querySelectorAll('.card-delete-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-delete-id');
+        requestAdminAction(() => confirmDelete(id));
+      });
+    });
+  }
+
+  function confirmDelete(id) {
+    const video = videos.find(v => v.id === id);
+    if (!video) return;
+    if (!window.confirm('"' + video.title + '" ভিডিওটা মুছে ফেলতে চান?')) return;
+    deleteDoc(doc(db, 'videos', id))
+      .then(() => showToast('ভিডিও মুছে ফেলা হয়েছে।'))
+      .catch((err) => {
+        console.error(err);
+        showToast('মুছতে সমস্যা হয়েছে। Firestore rules চেক করুন।');
+      });
+  }
+
+  function buildPlayableSrc(video) {
+    const url = video.embedUrl;
+    const sep = url.includes('?') ? '&' : '?';
+    if (video.platform === 'youtube') return url + sep + 'autoplay=1&mute=0';
+    if (video.platform === 'vimeo') return url + sep + 'autoplay=1';
+    return url; // unknown embed sources: autoplay depends on that site's own player
+  }
+
+  function openPlayer(video) {
+    playerTitle.textContent = video.title;
+    playerFrame.src = buildPlayableSrc(video);
+    playerOverlay.classList.remove('hidden');
+  }
+  function closePlayer() {
+    playerOverlay.classList.add('hidden');
+    playerFrame.src = '';
+  }
+  closePlayerBtn.addEventListener('click', closePlayer);
+  playerOverlay.addEventListener('click', (e) => { if (e.target === playerOverlay) closePlayer(); });
+
+  function requestAdminAction(action) {
+    if (isAdmin) {
+      action();
+    } else {
+      pendingAdminAction = action;
+      passwordInput.value = '';
+      passwordError.classList.add('hidden');
+      passwordOverlay.classList.remove('hidden');
+      setTimeout(() => passwordInput.focus(), 50);
+    }
+  }
+  let pendingAdminAction = null;
+  function requestAddVideo() { requestAdminAction(openAddModal); }
+  openAddBtn.addEventListener('click', requestAddVideo);
+
+  passwordOverlay.addEventListener('click', (e) => { if (e.target === passwordOverlay) passwordOverlay.classList.add('hidden'); });
+  closePasswordBtn.addEventListener('click', () => passwordOverlay.classList.add('hidden'));
+  passwordForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (passwordInput.value === ADMIN_PASSWORD) {
+      isAdmin = true;
+      passwordOverlay.classList.add('hidden');
+      const action = pendingAdminAction;
+      pendingAdminAction = null;
+      if (action) action();
+    } else {
+      passwordError.classList.remove('hidden');
+    }
+  });
+
+  function openAddModal() {
+    titleInput.value = '';
+    embedInput.value = '';
+    addError.classList.add('hidden');
+    addOverlay.classList.remove('hidden');
+    setTimeout(() => titleInput.focus(), 50);
+  }
+  function closeAddModal() { addOverlay.classList.add('hidden'); }
+  closeAddBtn.addEventListener('click', closeAddModal);
+  addOverlay.addEventListener('click', (e) => { if (e.target === addOverlay) closeAddModal(); });
+
+  addForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    addError.classList.add('hidden');
+    const title = titleInput.value.trim();
+    if (!title) {
+      addError.textContent = 'একটা টাইটেল দিন।';
+      addError.classList.remove('hidden');
+      return;
+    }
+    const parsed = parseEmbed(embedInput.value);
+    if (!parsed || !parsed.embedUrl) {
+      addError.textContent = 'লিংকটা ঠিক মনে হচ্ছে না। ভিডিও URL বা iframe embed code দিন।';
+      addError.classList.remove('hidden');
+      return;
+    }
+    let thumbnail = parsed.thumbnail;
+    const submitBtn = addForm.querySelector('.btn-submit');
+    if (parsed.platform === 'vimeo' && !thumbnail) {
+      submitBtn.textContent = 'থাম্বনেইল আনা হচ্ছে...';
+      thumbnail = await fetchVimeoThumbnail(parsed.embedUrl);
+    }
+    const newVideo = {
+      title: title,
+      embedUrl: parsed.embedUrl,
+      thumbnail: thumbnail,
+      platform: parsed.platform,
+      addedAt: new Date().toISOString(),
+    };
+    try {
+      submitBtn.textContent = 'আপলোড হচ্ছে...';
+      await addVideoToDb(newVideo);
+      showToast('ভিডিও আপলোড হয়ে গেছে!');
+      closeAddModal();
+    } catch (err) {
+      console.error(err);
+      addError.textContent = 'সেভ করতে সমস্যা হয়েছে, আবার চেষ্টা করুন।';
+      addError.classList.remove('hidden');
+    } finally {
+      submitBtn.textContent = 'আপলোড করুন';
+    }
+  });
+
+  function startNoticeListener() {
+    const noticeRef = doc(db, 'meta', 'notice');
+    onSnapshot(noticeRef, (snap) => {
+      const text = (snap.exists() && snap.data().text) ? snap.data().text : DEFAULT_NOTICE;
+      renderNotice(text);
+    }, (err) => {
+      console.error('Notice listen error:', err);
+      renderNotice(DEFAULT_NOTICE);
+    });
+  }
+
+  function renderNotice(text) {
+    noticeTrack.textContent = text;
+  }
+
+  function openNoticeModal() {
+    noticeTextInput.value = noticeTrack.textContent;
+    noticeOverlay.classList.remove('hidden');
+    setTimeout(() => noticeTextInput.focus(), 50);
+  }
+  function closeNoticeModal() { noticeOverlay.classList.add('hidden'); }
+  closeNoticeBtn.addEventListener('click', closeNoticeModal);
+  noticeOverlay.addEventListener('click', (e) => { if (e.target === noticeOverlay) closeNoticeModal(); });
+  editNoticeBtn.addEventListener('click', () => requestAdminAction(openNoticeModal));
+
+  noticeForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = noticeTextInput.value.trim() || DEFAULT_NOTICE;
+    try {
+      await setDoc(doc(db, 'meta', 'notice'), { text: text });
+      closeNoticeModal();
+      showToast('নোটিশ আপডেট হয়েছে!');
+    } catch (err) {
+      console.error(err);
+      showToast('সেভ করতে সমস্যা হয়েছে, আবার চেষ্টা করুন।');
+    }
+  });
+
+  searchInput.addEventListener('input', render);
+
+  startVideosListener();
+  startNoticeListener();
+})();
+</script>
+</body>
+</html>
